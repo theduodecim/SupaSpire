@@ -33,7 +33,7 @@ function property(list: HTMLDListElement, label: string, value: unknown) {
 export function mountContract(
   root: HTMLElement,
   contract: CafeContract,
-  onContractChange?: () => void,
+  onContractChange?: (deliveredNow: boolean) => void,
   briefMount?: HTMLElement,
 ): { render(selected: Service | null): void } {
   root.innerHTML = `
@@ -88,7 +88,7 @@ export function mountContract(
           <dt>AU · Auth</dt><dd>La sesión aporta identidad a la lectura.</dd>
           <dt>SC · Seguridad</dt><dd>RLS limita la lectura a las filas de su dueño.</dd>
         </dl>
-        <p class="contract-note">Entrega local registrada.</p>
+        <p class="contract-note">Revisión validada. Consulta el estado de guardado debajo.</p>
       </div>
     </section>
   `;
@@ -125,6 +125,7 @@ export function mountContract(
   let committedAuth: boolean | undefined;
   let committedDatabaseKey = '';
   let resultsKey = '';
+  let testing = false;
   let authPlaced = false;
   let databasePlaced = false;
 
@@ -167,7 +168,7 @@ export function mountContract(
     apply.disabled = !changed;
     cancel.disabled = !changed;
     settingsNote.textContent = changed ? 'Cambios sin aplicar. Las pruebas usan la última configuración aplicada.' : '';
-    deliver.disabled = !contract.canDeliver || pending.length > 0;
+    deliver.disabled = testing || !contract.canDeliver || pending.length > 0;
     deliveryRequirement.hidden = delivered || !deliver.disabled;
     deliveryRequirement.textContent = pending.length > 0
       ? `Selecciona ${pending.join(' y ')} y aplica o cancela los cambios pendientes antes de entregar.`
@@ -186,6 +187,7 @@ export function mountContract(
       testsStatus.textContent = `${passed} de ${results.length} pruebas aprobadas · Revisión ${revision}`;
     }
 
+    if (testing) testsStatus.textContent = 'Evaluando la revisión con el motor local y Synsema WASM…';
     const resultsSignature = JSON.stringify([stale, results]);
     if (resultsSignature === resultsKey) return;
     resultsKey = resultsSignature;
@@ -196,7 +198,7 @@ export function mountContract(
     const rows = results.map((result) => {
       const row = document.createElement('li');
       row.dataset.testId = result.id;
-      row.dataset.status = stale ? 'stale' : result.passed ? 'pass' : 'fail';
+      row.dataset.status = stale ? 'stale' : result.unavailable ? 'unavailable' : result.passed ? 'pass' : 'fail';
 
       const details = document.createElement('details');
       details.open = expanded.has(result.id);
@@ -205,7 +207,7 @@ export function mountContract(
       actor.textContent = `${result.id} · ${result.actor}`;
       const badge = document.createElement('span');
       badge.className = 'test-badge';
-      badge.textContent = stale ? 'Obsoleta' : result.passed ? 'PASS' : 'FAIL';
+      badge.textContent = stale ? 'Obsoleta' : result.unavailable ? 'Sin evaluar' : result.passed ? 'PASS' : 'FAIL';
       heading.append(actor, badge);
 
       const evidence = document.createElement('dl');
@@ -250,14 +252,15 @@ export function mountContract(
 
     checks.hidden = !accepted;
     run.hidden = delivered;
+    run.disabled = testing;
     deliver.hidden = delivered;
     summary.hidden = !delivered;
     renderResults();
   }
 
-  function notifyChange() {
+  function notifyChange(deliveredNow = false) {
     render(selected);
-    onContractChange?.();
+    onContractChange?.(deliveredNow);
   }
 
   accept.addEventListener('click', () => {
@@ -283,15 +286,21 @@ export function mountContract(
     renderDraftState();
   });
 
-  run.addEventListener('click', () => {
-    contract.runTests();
-    notifyChange();
+  run.addEventListener('click', async () => {
+    if (testing) return;
+    testing = true;
+    render(selected);
+    try {
+      await contract.runTests();
+    } finally {
+      testing = false;
+      notifyChange();
+    }
   });
 
   deliver.addEventListener('click', () => {
     if (deliver.disabled) return;
-    contract.deliver();
-    notifyChange();
+    notifyChange(contract.deliver());
   });
 
   render(null);

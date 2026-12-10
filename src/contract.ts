@@ -1,3 +1,5 @@
+import { verifyCrossOwnerRead } from './synsema';
+
 export type Settings = {
   authSession: boolean;
   reservationsTable: boolean;
@@ -22,6 +24,7 @@ export type Result = {
   passed: boolean;
   reason: string;
   source: string;
+  unavailable?: boolean;
 };
 
 export type ContractState = {
@@ -112,10 +115,19 @@ function describeRows(rows: readonly ReservationId[]) {
   return rows.length ? rows.join(', ') : 'Ninguna fila';
 }
 
-function evaluate(settings: Settings, topology: Topology): Result[] {
+async function evaluate(settings: Settings, topology: Topology): Promise<Result[]> {
   const source = 'Simulación local';
-  const reads = readCases.map(({ id, actor, identity, expected, target }): Result => {
+  const reads = await Promise.all(readCases.map(async ({ id, actor, identity, expected, target }): Promise<Result> => {
     const outcome = readReservations(settings, topology, identity, target);
+    let enginePassed: boolean | undefined;
+    let engineUnavailable = false;
+    if (id === 'T3' && outcome.available) {
+      try {
+        enginePassed = await verifyCrossOwnerRead(outcome.rows);
+      } catch {
+        engineUnavailable = true;
+      }
+    }
     const passed = outcome.available &&
       outcome.rows.length === expected.length &&
       expected.every((row) => outcome.rows.includes(row));
@@ -125,11 +137,14 @@ function evaluate(settings: Settings, topology: Topology): Result[] {
       operation: target ? `Leer la reserva ${target}` : 'Leer reservas',
       expected: describeRows(expected),
       observed: outcome.available ? describeRows(outcome.rows) : 'Consulta no ejecutada',
-      passed,
-      reason: outcome.reason,
-      source,
+      passed: engineUnavailable ? false : enginePassed ?? passed,
+      reason: engineUnavailable
+        ? 'Synsema WASM no pudo evaluar esta consulta. Vuelve a ejecutar las pruebas.'
+        : outcome.reason,
+      source: id === 'T3' && outcome.available ? 'Synsema WASM' : source,
+      ...(engineUnavailable ? { unavailable: true } : {}),
     };
-  });
+  }));
 
   const separateOwners = new Set(reservations.map(({ ownerId }) => ownerId)).size >= 2;
   const checks = [
@@ -156,6 +171,7 @@ function evaluate(settings: Settings, topology: Topology): Result[] {
 }
 
 export class CafeContract {
+  private testGeneration = 0;
   private current: ContractState = {
     accepted: false,
     revision: 0,
@@ -196,6 +212,22 @@ export class CafeContract {
     this.current.accepted = true;
   }
 
+  async restore(saved: ContractState) {
+    this.testGeneration++;
+    this.current = {
+      ...saved,
+      settings: { ...saved.settings },
+      topology: { ...saved.topology },
+      results: [],
+      testedRevision: null,
+      delivered: false,
+    };
+    if (saved.accepted && saved.testedRevision === saved.revision) {
+      await this.runTests();
+      if (saved.delivered) this.deliver();
+    }
+  }
+
   setTopology(topology: Topology) {
     if (!this.current.accepted || this.current.delivered) return;
     const next = {
@@ -229,11 +261,15 @@ export class CafeContract {
     this.current.revision++;
   }
 
-  runTests(): Result[] {
+  async runTests(): Promise<Result[]> {
     if (this.current.accepted && !this.current.delivered) {
       const { settings, topology, revision } = this.current;
-      this.current.results = evaluate(settings, topology);
-      this.current.testedRevision = revision;
+      const generation = ++this.testGeneration;
+      const results = await evaluate(settings, topology);
+      if (this.testGeneration === generation && this.current.revision === revision && !this.current.delivered) {
+        this.current.results = results;
+        this.current.testedRevision = revision;
+      }
     }
     return this.state.results;
   }

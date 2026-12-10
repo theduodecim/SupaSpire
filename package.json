@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@iwsdk/core": "1.2.0",
+    "@supabase/supabase-js": "2.120.0",
+    "@synsema/wasm": "0.6.69",
     "three": "npm:super-three@0.185.0"
   },
   "overrides": {

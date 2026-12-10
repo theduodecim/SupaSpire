@@ -23,4 +23,8 @@ npm run preview
 
 ## Estado
 
-El contrato Café Connect se puede completar en escritorio. Los datos, las pruebas y la entrega de esta fase son locales. El guardado y la recuperación en Supabase, la regla Synsema WASM y la demo HTTPS corresponden a fases posteriores.
+El contrato Café Connect se puede completar en escritorio. T3 ejecuta una regla Synsema WASM sobre las reservas ficticias. La descarga del motor se inicia al ejecutar la primera prueba que lo necesita.
+
+Para habilitar el guardado, crea `.env.local` a partir de `.env.example` con la URL y la clave publicable del proyecto. Habilita el inicio de sesión anónimo de Supabase Auth y aplica la migración de `supabase/migrations` al proyecto de SupaSpire. El guardado usa una sesión real de jugador, separada de Alice y Bob. Puedes guardar un intento en curso o entregar para guardarlo automáticamente. Al recargar en el mismo perfil y origen del navegador, se recupera la revisión confirmada.
+
+El proyecto del hackathon recibió la migración mediante SQL Editor. Si se adopta Supabase CLI en ese mismo proyecto, registra la versión aplicada en su historial antes de usar `supabase db push`.

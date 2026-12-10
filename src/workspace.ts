@@ -296,6 +296,18 @@ export function createWorkspace(
     publish(`${serviceLabels[service]} retirado de la mesa.`);
   }
 
+  function restoreSlots(saved: readonly (Service | null)[]) {
+    for (const [index, slot] of slots.entries()) {
+      if (slot.service) slot.anchor.remove(nodes[slot.service]);
+      slot.service = saved[index] ?? null;
+      if (slot.service) slot.anchor.add(nodes[slot.service]);
+    }
+    selected = null;
+    hovered = null;
+    tool = 'select';
+    publish('Mesa recuperada. Selecciona un componente para revisarlo.');
+  }
+
   function click(event: MouseEvent) {
     const slot = slotAt(event);
     if (!slot) return;
@@ -340,5 +352,5 @@ export function createWorkspace(
   });
 
   publish('Selecciona una pieza en la mesa o elige un componente para colocarlo.');
-  return { setTool, select, removeSelected, setDisplay };
+  return { setTool, select, removeSelected, setDisplay, restoreSlots, getSlots: () => slots.map(({ service }) => service) };
 }

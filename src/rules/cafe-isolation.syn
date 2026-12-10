@@ -1,0 +1,2 @@
+-- La consulta de Alice no puede revelar la reserva B1 de Bob.
+let isolated be not contains(observed_rows, "B1")
