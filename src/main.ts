@@ -43,11 +43,11 @@ const resourcePrice = {
 };
 
 const districts = {
-  cafe: { title: 'CafÃ© Connect', id: 'C01', description: 'SofÃ­a necesita proteger las reservas de su cafeterÃ­a sin bloquear a sus clientes.' },
-  library: { title: 'Digital Library', id: 'C02', description: 'MartÃ­n quiere registrar prÃ©stamos y mantener privados los documentos de cada socio.' },
+  cafe: { title: 'Café Connect', id: 'C01', description: 'Sofía necesita proteger las reservas de su cafetería sin bloquear a sus clientes.' },
+  library: { title: 'Digital Library', id: 'C02', description: 'Martín quiere registrar préstamos y mantener privados los documentos de cada socio.' },
   market: { title: 'Market Hub', id: 'C03', description: 'Valentina necesita separar pedidos de vendedores y compradores en su marketplace.' },
-  logistics: { title: 'Live Logistics', id: 'C04', description: 'Diego necesita enviar novedades solo a los repartidores asignados y recuperar el Ãºltimo estado al reconectar.' },
-  enterprise: { title: 'Enterprise Cloud', id: 'C05', description: 'LucÃ­a quiere compartir una plataforma entre dos empresas sin divulgar sus proyectos ni sus bitÃ¡coras.' },
+  logistics: { title: 'Live Logistics', id: 'C04', description: 'Diego necesita enviar novedades solo a los repartidores asignados y recuperar el último estado al reconectar.' },
+  enterprise: { title: 'Enterprise Cloud', id: 'C05', description: 'Lucía quiere compartir una plataforma entre dos empresas sin divulgar sus proyectos ni sus bitácoras.' },
 } satisfies Record<ContractDistrict, { title: string; id: string; description: string }>;
 const districtIds = ['cafe', 'library', 'market', 'logistics', 'enterprise'] as const;
 type ContractDistrict = 'cafe' | CampaignDistrict;
@@ -147,11 +147,11 @@ async function start() {
     campaignFinale.hidden = !progression.has('enterprise');
     districtTitle.textContent = current.title;
     districtDescription.textContent = unlocked ? current.description : district === 'library'
-      ? 'Entrega CafÃ© Connect para recibir la llamada de MartÃ­n.'
+      ? 'Entrega Café Connect para recibir la llamada de Martín.'
       : district === 'market' ? 'Entrega Digital Library para recibir la llamada de Valentina.'
       : district === 'logistics' ? 'Entrega Market Hub para recibir la llamada de Diego.'
-      : 'Entrega Live Logistics para recibir la llamada de LucÃ­a.';
-    districtStatus.textContent = `${current.id} Â· ${completed ? 'Entregado' : unlocked ? 'Disponible' : 'Bloqueado'}`;
+      : 'Entrega Live Logistics para recibir la llamada de Lucía.';
+    districtStatus.textContent = `${current.id} · ${completed ? 'Entregado' : unlocked ? 'Disponible' : 'Bloqueado'}`;
     openDistrict.disabled = !unlocked;
     openDistrict.textContent = completed ? 'Revisar entrega' : 'Atender encargo';
     for (const zone of districtIds) {
@@ -195,7 +195,7 @@ async function start() {
     stageLabel.textContent = cafe ? 'Mesa de arquitectura' : next === 'city' ? 'Ciudad SupaSpire' : districts[next].title;
     openSqlLab.hidden = next === 'city' || (cafe && placement?.selected !== 'database');
     status.textContent = next === 'city' ? 'Selecciona un edificio o un cliente.' : cafe
-      ? 'Abre el encargo de SofÃ­a para trabajar en la mesa.'
+      ? 'Abre el encargo de Sofía para trabajar en la mesa.'
       : 'Consulta los requisitos y prueba la arquitectura del contrato.';
     renderDistrict();
     refresh();
@@ -224,25 +224,25 @@ async function start() {
     let message = 'Intento sin guardar.';
     if (!store) {
       storageState = 'unconfigured';
-      message = 'Guardado sin configurar. La partida permanece en esta pÃ¡gina.';
+      message = 'Guardado sin configurar. La partida permanece en esta página.';
     } else if (activity === 'loading') {
       storageState = 'loading';
-      message = 'Buscando una partida guardadaâ€¦';
+      message = 'Buscando una partida guardada…';
     } else if (activity === 'saving') {
       storageState = 'saving';
-      message = 'Esperando confirmaciÃ³n de Supabaseâ€¦';
+      message = 'Esperando confirmación de Supabase…';
     } else if (storageError) {
       storageState = 'error';
       message = storageError === 'save'
-        ? 'Supabase no confirmÃ³ el guardado. Puedes reintentar con los cambios que siguen en la mesa.'
-        : 'No se pudo recuperar la partida de Supabase. Recarga la pÃ¡gina para volver a intentarlo.';
+        ? 'Supabase no confirmó el guardado. Puedes reintentar con los cambios que siguen en la mesa.'
+        : 'No se pudo recuperar la partida de Supabase. Recarga la página para volver a intentarlo.';
     } else if (needsRevalidation) {
-      message = 'Se recuperÃ³ la mesa. Ejecuta las pruebas para volver a validar la entrega.';
+      message = 'Se recuperó la mesa. Ejecuta las pruebas para volver a validar la entrega.';
     } else if (currentIsSaved) {
       storageState = recovered ? 'recovered' : 'saved';
       message = recovered
-        ? `RevisiÃ³n ${revision} recuperada de Supabase.`
-        : `Supabase confirmÃ³ el guardado de la revisiÃ³n ${revision}.`;
+        ? `Revisión ${revision} recuperada de Supabase.`
+        : `Supabase confirmó el guardado de la revisión ${revision}.`;
     }
     saveStatus.dataset.state = storageState;
     saveStatus.textContent = message;
@@ -283,10 +283,10 @@ async function start() {
     resourcePrice.database.textContent = progression.has('database') ? 'Adquirido' : '200 CR';
     resourcePrice.auth.textContent = progression.has('auth') ? 'Adquirido' : '100 CR';
     const editable = accepted && !delivered;
-    selectedService.textContent = selected ? serviceLabels[selected] : 'NingÃºn componente';
+    selectedService.textContent = selected ? serviceLabels[selected] : 'Ningún componente';
     removeButton.hidden = !editable || !selected || selected === 'frontend';
     if (view === 'cafe') {
-      status.textContent = accepted ? message : 'Acepta el contrato de SofÃ­a para editar la mesa.';
+      status.textContent = accepted ? message : 'Acepta el contrato de Sofía para editar la mesa.';
       openSqlLab.hidden = selected !== 'database';
     }
 
@@ -294,7 +294,7 @@ async function start() {
       const alreadyPlaced = option !== 'select' && placed.includes(option);
       toolButtons[option].setAttribute('aria-pressed', String(option === tool));
       toolButtons[option].disabled = option !== 'select' && (!editable || alreadyPlaced);
-      toolButtons[option].title = alreadyPlaced ? 'Este componente ya estÃ¡ en la mesa.' : '';
+      toolButtons[option].title = alreadyPlaced ? 'Este componente ya está en la mesa.' : '';
     }
 
     for (const service of ['frontend', 'database', 'auth'] as const) {
@@ -376,7 +376,7 @@ async function start() {
   removeButton.addEventListener('click', () => {
     const selected = placement?.selected;
     if (!selected || selected === 'frontend') return;
-    removeDescription.textContent = `Se quitarÃ¡n ${serviceLabels[selected]}, su enlace y su configuraciÃ³n. Las pruebas anteriores quedarÃ¡n desactualizadas.`;
+    removeDescription.textContent = `Se quitarán ${serviceLabels[selected]}, su enlace y su configuración. Las pruebas anteriores quedarán desactualizadas.`;
     removeDialog.returnValue = '';
     removeDialog.showModal();
   });
@@ -413,6 +413,6 @@ async function start() {
 void start().catch((error: unknown) => {
   console.error('No se pudo iniciar la escena 3D', error);
   status.dataset.state = 'error';
-  status.textContent = 'No se pudo iniciar la escena 3D. Comprueba que tu navegador admite WebGL 2 y recarga la pÃ¡gina.';
+  status.textContent = 'No se pudo iniciar la escena 3D. Comprueba que tu navegador admite WebGL 2 y recarga la página.';
 });
 
