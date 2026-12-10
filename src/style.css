@@ -1,0 +1,54 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #e5f1eb;
+  background: #101916;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+header, #scene-status {
+  position: absolute;
+  z-index: 1;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+}
+
+header {
+  inset: 0 auto auto 0;
+}
+
+h1, p {
+  margin: 0;
+}
+
+header p {
+  margin-top: 0.25rem;
+  color: #a7c2b5;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+}
+
+#scene canvas {
+  display: block;
+}
+
+#scene-status {
+  inset: auto 0 0;
+  color: #a7c2b5;
+  background: #101916;
+}
+
+#scene-status[data-state='error'] {
+  color: #ffd291;
+}
