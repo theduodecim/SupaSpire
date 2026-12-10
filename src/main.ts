@@ -1,4 +1,5 @@
-﻿import './style.css';
+import { mountQuickHelp } from './quick-help';
+import './style.css';
 import { createAdvancedStage } from './advanced-stage';
 import { mountAudio } from './audio';
 import { mountCampaign, type CampaignDistrict } from './campaign';
@@ -82,6 +83,7 @@ async function start() {
     document.querySelector<HTMLInputElement>('#audio-volume')!,
   );
   mountSqlLab(openSqlLab, document.querySelector<HTMLDialogElement>('#sql-lab')!);
+  const quickHelp = mountQuickHelp(returnCity);
   let view: View = 'city';
   let district: ContractDistrict = 'cafe';
   let lastTestRevision: number | null = null;
@@ -169,6 +171,7 @@ async function start() {
     if (world.renderer.xr.isPresenting || world.sessionRequestPending) return;
     if (next !== 'city' && !isUnlocked(next)) next = 'city';
     view = next;
+    quickHelp(next);
     if (next !== 'city') district = next;
     const cafe = next === 'cafe';
     cityPanel.hidden = next !== 'city';
