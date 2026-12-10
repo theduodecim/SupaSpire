@@ -11,23 +11,54 @@
     <header class="masthead">
       <a class="brand" href="./" aria-label="SupaSpire, inicio"><span class="brand-mark" aria-hidden="true"></span>Supa<span>Spire</span></a>
       <span class="workspace-title">Estudio de arquitectura</span>
-      <span class="view-mode"><span aria-hidden="true"></span> Escritorio 3D</span>
+      <span class="view-mode" id="view-mode"><span aria-hidden="true"></span> Escritorio 3D</span>
+      <output id="studio-balance" aria-label="Saldo del estudio">2.500 CR</output>
+      <div class="audio-controls" role="group" aria-label="Sonido">
+        <button type="button" id="audio-toggle" aria-pressed="false">Activar sonido</button>
+        <input type="range" id="audio-volume" min="0" max="100" value="38" aria-label="Volumen" />
+      </div>
     </header>
     <main class="studio">
       <section id="stage" aria-label="Mesa de arquitectura en 3D">
         <div id="scene"></div>
         <div class="stage-footer">
-          <div class="stage-label"><span aria-hidden="true"></span> Mesa de arquitectura</div>
+          <div class="stage-label"><span aria-hidden="true"></span> <span id="stage-label">Ciudad</span></div>
           <p id="scene-status" role="status" data-state="loading">Cargando la escena 3D…</p>
         </div>
       </section>
       <aside class="sidebar">
+        <button type="button" class="nav-back" id="return-city" hidden>← Volver a la ciudad</button>
+        <section id="city-panel" aria-labelledby="city-title">
+          <p class="contract-id">Mapa de clientes</p>
+          <h1 id="city-title">Ciudad SupaSpire</h1>
+          <p class="city-hint">Selecciona un edificio para atender a su cliente.</p>
+          <p id="campaign-finale" role="status" hidden>Campaña completa · 5 contratos entregados</p>
+          <div class="city-list" role="group" aria-label="Edificios de la ciudad">
+            <button id="city-cafe" type="button" aria-pressed="true"><span>Café Connect</span><small>Reservas · Sofía</small></button>
+            <button id="city-library" type="button" aria-pressed="false"><span>Digital Library</span><small>Préstamos · Martín</small></button>
+            <button id="city-market" type="button" aria-pressed="false"><span>Market Hub</span><small>Pedidos · Valentina</small></button>
+            <button id="city-logistics" type="button" aria-pressed="false" hidden><span>Live Logistics</span><small>Entregas · Distrito de Market Hub</small></button>
+            <button id="city-enterprise" type="button" aria-pressed="false" hidden><span>Enterprise Cloud</span><small>Multiempresa · Distrito de Digital Library</small></button>
+          </div>
+          <section class="district-brief" aria-labelledby="district-title">
+            <p class="contract-id" id="district-status"></p>
+            <h2 id="district-title">Café Connect</h2>
+            <p id="district-description"></p>
+            <button type="button" id="open-district" disabled>Atender encargo</button>
+          </section>
+        </section>
+        <div id="campaign-panel" hidden></div>
+        <div id="cafe-panel" hidden>
         <section class="brief" aria-labelledby="contract-title">
           <p class="contract-id">Contrato C01</p>
           <h1 id="contract-title">Café Connect</h1>
           <p class="client-name">Sofía · Dueña de la cafetería</p>
           <blockquote>«Cada cliente debe poder consultar solo sus propias reservas.»</blockquote>
         </section>
+        <div id="xr-panel" hidden>
+          <button type="button" id="enter-xr">Ver Café Connect en VR</button>
+          <p class="contract-note" id="xr-status" role="status"></p>
+        </div>
         <div id="contract-brief-slot"></div>
         <section class="palette" aria-labelledby="palette-title">
           <h2 id="palette-title">Herramientas</h2>
@@ -39,10 +70,12 @@
             <button type="button" id="add-database" aria-pressed="false" disabled>
               <span class="tool-icon database-icon" aria-hidden="true"></span>
               <span>Añadir Database</span>
+              <small class="resource-price" id="database-price">200 CR</small>
             </button>
             <button type="button" id="add-auth" aria-pressed="false" disabled>
               <span class="tool-icon auth-icon" aria-hidden="true"></span>
               <span>Añadir Auth</span>
+              <small class="resource-price" id="auth-price">100 CR</small>
             </button>
           </div>
         </section>
@@ -66,6 +99,9 @@
           <p id="save-status" class="contract-note" role="status"></p>
           <button type="button" id="save-attempt">Guardar intento</button>
         </section>
+        </div>
+        <button type="button" class="nav-back" id="open-sql-lab" hidden>Laboratorio SQL</button>
+        <section id="studio-progress" aria-label="Economía y competencias"></section>
       </aside>
     </main>
     <dialog id="remove-dialog" aria-labelledby="remove-title">
@@ -78,6 +114,7 @@
         </div>
       </form>
     </dialog>
+    <dialog id="sql-lab" aria-labelledby="sql-title"></dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

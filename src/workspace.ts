@@ -247,7 +247,7 @@ export function createWorkspace(
   }
 
   function slotAt(event: MouseEvent) {
-    if (world.renderer.xr.isPresenting) return null;
+    if (!workspace.visible || world.renderer.xr.isPresenting) return null;
     const bounds = canvas.getBoundingClientRect();
     pointer.set(
       ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
@@ -352,5 +352,13 @@ export function createWorkspace(
   });
 
   publish('Selecciona una pieza en la mesa o elige un componente para colocarlo.');
-  return { setTool, select, removeSelected, setDisplay, restoreSlots, getSlots: () => slots.map(({ service }) => service) };
+  return {
+    setTool, select, removeSelected, setDisplay, restoreSlots,
+    getSlots: () => slots.map(({ service }) => service),
+    setVisible(visible: boolean) {
+      workspace.visible = visible;
+      if (!visible) leave();
+      void world.requestRender();
+    },
+  };
 }

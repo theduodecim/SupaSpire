@@ -1,9 +1,16 @@
 import './style.css';
+import { createAdvancedStage } from './advanced-stage';
+import { mountAudio } from './audio';
+import { mountCampaign, type CampaignDistrict } from './campaign';
+import { createCity, type CityDistrict } from './city';
 import { CafeContract } from './contract';
 import { mountContract } from './contract-ui';
 import { createAttemptStore } from './persistence';
+import { mountProgression } from './progression';
 import { createScene } from './scene';
+import { mountSqlLab } from './sql-lab';
 import { createWorkspace, serviceLabels, type Service, type Tool, type WorkspaceState } from './workspace';
+import { installQuestEmulator, mountXRView } from './xr-view';
 
 const container = document.querySelector<HTMLElement>('#scene')!;
 const status = document.querySelector<HTMLElement>('#scene-status')!;
@@ -16,6 +23,35 @@ const contractRoot = document.querySelector<HTMLElement>('#contract-controls')!;
 const storageSection = document.querySelector<HTMLElement>('#attempt-storage')!;
 const saveStatus = document.querySelector<HTMLElement>('#save-status')!;
 const saveButton = document.querySelector<HTMLButtonElement>('#save-attempt')!;
+const cityPanel = document.querySelector<HTMLElement>('#city-panel')!;
+const cafePanel = document.querySelector<HTMLElement>('#cafe-panel')!;
+const campaignPanel = document.querySelector<HTMLElement>('#campaign-panel')!;
+const returnCity = document.querySelector<HTMLButtonElement>('#return-city')!;
+const openDistrict = document.querySelector<HTMLButtonElement>('#open-district')!;
+const stageLabel = document.querySelector<HTMLElement>('#stage-label')!;
+const districtTitle = document.querySelector<HTMLElement>('#district-title')!;
+const districtDescription = document.querySelector<HTMLElement>('#district-description')!;
+const districtStatus = document.querySelector<HTMLElement>('#district-status')!;
+const logisticsCard = document.querySelector<HTMLButtonElement>('#city-logistics')!;
+const enterpriseCard = document.querySelector<HTMLButtonElement>('#city-enterprise')!;
+const campaignFinale = document.querySelector<HTMLElement>('#campaign-finale')!;
+const openSqlLab = document.querySelector<HTMLButtonElement>('#open-sql-lab')!;
+const resourcePrice = {
+  database: document.querySelector<HTMLElement>('#database-price')!,
+  auth: document.querySelector<HTMLElement>('#auth-price')!,
+};
+
+const districts = {
+  cafe: { title: 'Café Connect', id: 'C01', description: 'Sofía necesita proteger las reservas de su cafetería sin bloquear a sus clientes.' },
+  library: { title: 'Digital Library', id: 'C02', description: 'Martín quiere registrar préstamos y mantener privados los documentos de cada socio.' },
+  market: { title: 'Market Hub', id: 'C03', description: 'Valentina necesita separar pedidos de vendedores y compradores en su marketplace.' },
+  logistics: { title: 'Live Logistics', id: 'C04', description: 'Diego necesita enviar novedades solo a los repartidores asignados y recuperar el último estado al reconectar.' },
+  enterprise: { title: 'Enterprise Cloud', id: 'C05', description: 'Lucía quiere compartir una plataforma entre dos empresas sin divulgar sus proyectos ni sus bitácoras.' },
+} satisfies Record<ContractDistrict, { title: string; id: string; description: string }>;
+const districtIds = ['cafe', 'library', 'market', 'logistics', 'enterprise'] as const;
+type ContractDistrict = 'cafe' | CampaignDistrict;
+type View = 'city' | ContractDistrict;
+const cityZone = (zone: ContractDistrict): CityDistrict => zone === 'logistics' ? 'market' : zone === 'enterprise' ? 'library' : zone;
 
 const toolButtons: Record<Tool, HTMLButtonElement> = {
   select: document.querySelector<HTMLButtonElement>('#select-tool')!,
@@ -33,9 +69,44 @@ const linkButtons = {
 };
 
 async function start() {
-  const world = await createScene(container);
+  await installQuestEmulator();
+  const { world, setView: setCamera } = await createScene(container);
   const contract = new CafeContract();
   const store = createAttemptStore();
+  const progression = mountProgression(
+    document.querySelector<HTMLElement>('#studio-progress')!,
+    document.querySelector<HTMLElement>('#studio-balance')!,
+  );
+  const audio = mountAudio(
+    document.querySelector<HTMLButtonElement>('#audio-toggle')!,
+    document.querySelector<HTMLInputElement>('#audio-volume')!,
+  );
+  mountSqlLab(openSqlLab, document.querySelector<HTMLDialogElement>('#sql-lab')!);
+  let view: View = 'city';
+  let district: ContractDistrict = 'cafe';
+  let lastTestRevision: number | null = null;
+  const city = createCity(world, (zone) => {
+    if (view === 'city') selectDistrict(zone);
+  });
+  const advanced = createAdvancedStage(world, (key) => {
+    const field = campaignPanel.querySelector<HTMLSelectElement>(`select[data-setting="${key}"]`);
+    if (field) {
+      field.scrollIntoView({ block: 'nearest' });
+      if (!field.disabled) field.focus({ preventScroll: true });
+      audio.cue('select');
+    }
+  });
+  const campaign = mountCampaign(campaignPanel, {
+    onDeliver(zone) {
+      progression.record(zone);
+      audio.cue('deliver');
+      renderDistrict();
+    },
+    isUnlocked,
+  });
+  for (const zone of ['library', 'market', 'logistics', 'enterprise'] as const) {
+    if (campaign.isCompleted(zone)) progression.record(zone);
+  }
   let activity: 'loading' | 'saving' | null = store ? 'loading' : null;
   let storageError: 'load' | 'save' | null = null;
   let savedKey: string | undefined;
@@ -45,13 +116,94 @@ async function start() {
   let placement: WorkspaceState | undefined;
   let workspace: ReturnType<typeof createWorkspace> | undefined;
   const panel = mountContract(contractRoot, contract, (deliveredNow) => {
+    const { testedRevision, revision, results } = contract.state;
+    if (view === 'cafe' && testedRevision !== null && testedRevision === revision && testedRevision !== lastTestRevision) {
+      audio.cue(results.every((result) => result.passed) ? 'pass' : 'fail');
+    }
+    lastTestRevision = testedRevision;
     refresh();
     if (deliveredNow) {
+      audio.cue('deliver');
       if (activity === 'saving') pendingDeliverySave = true;
       else void saveAttempt();
     }
   }, contractBrief);
   const acceptButton = contractBrief.querySelector<HTMLButtonElement>('#accept-contract')!;
+
+  function isUnlocked(zone: ContractDistrict) {
+    return zone === 'cafe' || (zone === 'library' ? progression.has('cafe')
+      : zone === 'market' ? progression.has('library')
+      : zone === 'logistics' ? progression.has('market') : progression.has('logistics'));
+  }
+
+  function renderDistrict() {
+    const current = districts[district];
+    const completed = district === 'cafe' ? progression.has('cafe') : campaign.isCompleted(district);
+    const unlocked = isUnlocked(district);
+    logisticsCard.hidden = !isUnlocked('logistics');
+    enterpriseCard.hidden = !isUnlocked('enterprise');
+    campaignFinale.hidden = !progression.has('enterprise');
+    districtTitle.textContent = current.title;
+    districtDescription.textContent = unlocked ? current.description : district === 'library'
+      ? 'Entrega Café Connect para recibir la llamada de Martín.'
+      : district === 'market' ? 'Entrega Digital Library para recibir la llamada de Valentina.'
+      : district === 'logistics' ? 'Entrega Market Hub para recibir la llamada de Diego.'
+      : 'Entrega Live Logistics para recibir la llamada de Lucía.';
+    districtStatus.textContent = `${current.id} · ${completed ? 'Entregado' : unlocked ? 'Disponible' : 'Bloqueado'}`;
+    openDistrict.disabled = !unlocked;
+    openDistrict.textContent = completed ? 'Revisar entrega' : 'Atender encargo';
+    for (const zone of districtIds) {
+      document.querySelector<HTMLButtonElement>(`#city-${zone}`)!
+        .setAttribute('aria-pressed', String(zone === district));
+    }
+  }
+
+  function selectDistrict(zone: ContractDistrict) {
+    district = zone;
+    city.select(cityZone(zone));
+    renderDistrict();
+    audio.cue('select');
+  }
+
+  function showView(next: View, updateAddress = true) {
+    if (world.renderer.xr.isPresenting || world.sessionRequestPending) return;
+    if (next !== 'city' && !isUnlocked(next)) next = 'city';
+    view = next;
+    if (next !== 'city') district = next;
+    const cafe = next === 'cafe';
+    cityPanel.hidden = next !== 'city';
+    cafePanel.hidden = !cafe;
+    returnCity.hidden = next === 'city';
+    workspace?.setVisible(cafe);
+    setCamera(cafe ? 'cafe' : next === 'city' ? 'city' : 'advanced');
+    if (next === 'city') {
+      city.show();
+      city.select(cityZone(district));
+    } else {
+      city.hide();
+    }
+    if (next !== 'city' && next !== 'cafe') {
+      campaign.show(next);
+      advanced.show(next);
+    } else {
+      campaign.hide();
+      advanced.hide();
+    }
+    stageLabel.textContent = cafe ? 'Mesa de arquitectura' : next === 'city' ? 'Ciudad SupaSpire' : districts[next].title;
+    openSqlLab.hidden = next === 'city' || (cafe && placement?.selected !== 'database');
+    status.textContent = next === 'city' ? 'Selecciona un edificio o un cliente.' : cafe
+      ? 'Abre el encargo de Sofía para trabajar en la mesa.'
+      : 'Consulta los requisitos y prueba la arquitectura del contrato.';
+    renderDistrict();
+    refresh();
+    if (updateAddress) {
+      const url = new URL(location.href);
+      if (next === 'city') url.searchParams.delete('contract');
+      else url.searchParams.set('contract', next);
+      history.replaceState(null, '', url);
+    }
+    document.querySelector<HTMLElement>('.sidebar')?.scrollTo({ top: 0 });
+  }
 
   function snapshot() {
     return { contract: contract.state, slots: workspace?.getSlots() ?? [] };
@@ -121,12 +273,19 @@ async function start() {
     if (!placement) return;
     const { selected, placed, tool, message } = placement;
     const { accepted, delivered, settings, topology } = contract.state;
+    if (accepted) progression.record('cafeAccepted');
+    if (topology.database) progression.record('database');
+    if (topology.auth) progression.record('auth');
+    if (delivered) progression.record('cafe');
+    resourcePrice.database.textContent = progression.has('database') ? 'Adquirido' : '200 CR';
+    resourcePrice.auth.textContent = progression.has('auth') ? 'Adquirido' : '100 CR';
     const editable = accepted && !delivered;
     selectedService.textContent = selected ? serviceLabels[selected] : 'Ningún componente';
     removeButton.hidden = !editable || !selected || selected === 'frontend';
-    status.textContent = accepted
-      ? message
-      : 'Acepta el contrato de Sofía para editar la mesa.';
+    if (view === 'cafe') {
+      status.textContent = accepted ? message : 'Acepta el contrato de Sofía para editar la mesa.';
+      openSqlLab.hidden = selected !== 'database';
+    }
 
     for (const option of ['select', 'database', 'auth'] as const) {
       const alreadyPlaced = option !== 'select' && placed.includes(option);
@@ -159,10 +318,14 @@ async function start() {
     });
     panel.render(selected);
     refreshStorage();
+    if (view === 'city') renderDistrict();
   }
 
   workspace = createWorkspace(world, (state) => {
+    const previous = placement;
     placement = state;
+    if (view === 'cafe' && previous && previous.placed.length !== state.placed.length) audio.cue('connect');
+    else if (view === 'cafe' && state.selected && previous?.selected !== state.selected) audio.cue('select');
     const database = state.placed.includes('database');
     const auth = state.placed.includes('auth');
     const current = contract.state.topology;
@@ -174,7 +337,17 @@ async function start() {
     });
     refresh();
   });
-  refresh();
+  const route = new URLSearchParams(location.search).get('contract');
+  const requested = districtIds.find((zone) => zone === route);
+  showView(requested ?? 'city', false);
+  mountXRView(world, document.querySelector<HTMLElement>('#xr-panel')!, () => {
+    setCamera(view === 'cafe' || view === 'city' ? view : 'advanced');
+  });
+  for (const zone of districtIds) {
+    document.querySelector<HTMLButtonElement>(`#city-${zone}`)!.addEventListener('click', () => selectDistrict(zone));
+  }
+  openDistrict.addEventListener('click', () => showView(district));
+  returnCity.addEventListener('click', () => showView('city'));
 
   for (const tool of ['select', 'database', 'auth'] as const) {
     toolButtons[tool].addEventListener('click', () => workspace?.setTool(tool));
@@ -187,6 +360,7 @@ async function start() {
       const { topology } = contract.state;
       const key = service === 'database' ? 'frontendDatabase' : 'frontendAuth';
       contract.setTopology({ ...topology, [key]: !topology[key] });
+      audio.cue('connect');
       refresh();
     });
   }

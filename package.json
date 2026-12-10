@@ -19,6 +19,7 @@
     "three": "npm:super-three@0.185.0"
   },
   "devDependencies": {
+    "iwer": "2.9.2",
     "typescript": "7.0.2",
     "vite": "8.4.2"
   }
