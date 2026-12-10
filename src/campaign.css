@@ -309,3 +309,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Campaign sidebar responsive fix */
+.sidebar { overflow-x: hidden; }
+.sidebar .campaign-frame { width: 100%; padding: 0; }
+.sidebar .campaign-layout { grid-template-columns: minmax(0, 1fr); }
+.sidebar .campaign-banner { flex-direction: column; padding: 14px; min-height: 0; }
+.sidebar .campaign-banner h1 { font-size: 1.9rem; overflow-wrap: anywhere; }
+.sidebar .campaign-card { min-width: 0; padding: 12px; }
+.sidebar .campaign-inventory ul { grid-template-columns: minmax(0, 1fr); }
+.sidebar .campaign-input { min-width: 0; }
+.sidebar .campaign-input select { min-width: 0; max-width: 100%; }
+.sidebar .campaign-test-heading { flex-wrap: wrap; }
+
