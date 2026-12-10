@@ -3,20 +3,70 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101916" />
+    <meta name="theme-color" content="#11231e" />
+    <meta name="description" content="SupaSpire, simulador 3D de arquitectura backend." />
     <title>SupaSpire</title>
   </head>
   <body>
-    <main>
-      <header>
-        <h1>SupaSpire</h1>
-        <p>Build. Connect. Debug. Deploy.</p>
-      </header>
-      <section aria-label="Vista 3D">
+    <header class="masthead">
+      <a class="brand" href="./" aria-label="SupaSpire, inicio"><span class="brand-mark" aria-hidden="true"></span>Supa<span>Spire</span></a>
+      <span class="workspace-title">Estudio de arquitectura</span>
+      <span class="view-mode"><span aria-hidden="true"></span> Escritorio 3D</span>
+    </header>
+    <main class="studio">
+      <section id="stage" aria-label="Mesa de arquitectura en 3D">
         <div id="scene"></div>
-        <p id="scene-status" role="status" data-state="loading">Cargando la escena 3D…</p>
+        <div class="stage-footer">
+          <div class="stage-label"><span aria-hidden="true"></span> Mesa de arquitectura</div>
+          <p id="scene-status" role="status" data-state="loading">Cargando la escena 3D…</p>
+        </div>
       </section>
+      <aside class="sidebar">
+        <section class="brief" aria-labelledby="contract-title">
+          <p class="contract-id">Contrato C01</p>
+          <h1 id="contract-title">Café Connect</h1>
+          <p class="client-name">Sofía · Dueña de la cafetería</p>
+          <blockquote>«Cada cliente debe poder consultar solo sus propias reservas.»</blockquote>
+        </section>
+        <section class="palette" aria-labelledby="palette-title">
+          <h2 id="palette-title">Herramientas</h2>
+          <div class="tools" role="group" aria-label="Herramientas de la mesa">
+            <button type="button" id="select-tool" aria-pressed="true" disabled>
+              <span class="tool-icon select-icon" aria-hidden="true">↖</span>
+              <span>Seleccionar</span>
+            </button>
+            <button type="button" id="add-database" aria-pressed="false" disabled>
+              <span class="tool-icon database-icon" aria-hidden="true"></span>
+              <span>Añadir Database</span>
+            </button>
+            <button type="button" id="add-auth" aria-pressed="false" disabled>
+              <span class="tool-icon auth-icon" aria-hidden="true"></span>
+              <span>Añadir Auth</span>
+            </button>
+          </div>
+        </section>
+        <section class="topology" aria-labelledby="topology-title">
+          <h2 id="topology-title">Componentes en mesa</h2>
+          <div class="node-list">
+            <button type="button" id="node-frontend" aria-pressed="false" disabled>Frontend</button>
+            <button type="button" id="node-database" aria-pressed="false" hidden>Database</button>
+            <button type="button" id="node-auth" aria-pressed="false" hidden>Auth</button>
+          </div>
+          <p class="selection" role="status">Selección <strong id="selected-service">Ningún componente</strong></p>
+          <button type="button" id="remove-node" hidden>Quitar componente</button>
+        </section>
+      </aside>
     </main>
+    <dialog id="remove-dialog" aria-labelledby="remove-title">
+      <form method="dialog">
+        <h2 id="remove-title">¿Quitar componente?</h2>
+        <p id="remove-description"></p>
+        <div class="dialog-actions">
+          <button type="submit" value="cancel" autofocus>Cancelar</button>
+          <button type="submit" value="remove" id="confirm-remove">Quitar</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

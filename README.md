@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abre la URL de Vite. La base de escritorio debe mostrar un cubo verde sobre una cuadrícula y el estado «Escena 3D lista».
+Abre la URL de Vite. En el diorama de Café Connect, pulsa **Añadir Database** o **Añadir Auth** y haz clic en una base libre. Selecciona las piezas en la mesa o en la lista lateral. Puedes retirar Database y Auth después de confirmar.
 
 ```sh
 npm run typecheck
@@ -21,4 +21,4 @@ npm run preview
 
 ## Estado
 
-Esta base inicial ejecuta un mundo IWSDK y una escena de prueba en escritorio. El contrato, las interacciones de juego, Supabase, Synsema WASM y la demo HTTPS corresponden a fases posteriores.
+La escena de escritorio y la edición espacial de componentes están disponibles. La configuración del contrato, sus pruebas y entrega, Supabase, Synsema WASM y la demo HTTPS corresponden a fases posteriores.
