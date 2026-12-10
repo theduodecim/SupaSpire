@@ -28,6 +28,7 @@
           <p class="client-name">Sofía · Dueña de la cafetería</p>
           <blockquote>«Cada cliente debe poder consultar solo sus propias reservas.»</blockquote>
         </section>
+        <div id="contract-brief-slot"></div>
         <section class="palette" aria-labelledby="palette-title">
           <h2 id="palette-title">Herramientas</h2>
           <div class="tools" role="group" aria-label="Herramientas de la mesa">
@@ -54,7 +55,12 @@
           </div>
           <p class="selection" role="status">Selección <strong id="selected-service">Ningún componente</strong></p>
           <button type="button" id="remove-node" hidden>Quitar componente</button>
+          <div class="node-list" role="group" aria-label="Conexiones del Frontend">
+            <button type="button" id="link-database" aria-pressed="false" disabled>Enlazar Database</button>
+            <button type="button" id="link-auth" aria-pressed="false" disabled>Enlazar Auth</button>
+          </div>
         </section>
+        <div id="contract-controls"></div>
       </aside>
     </main>
     <dialog id="remove-dialog" aria-labelledby="remove-title">

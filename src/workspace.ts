@@ -1,8 +1,11 @@
 import {
   BoxGeometry,
+  BufferGeometry,
   CanvasTexture,
   CylinderGeometry,
   Group,
+  Line,
+  LineBasicMaterial,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -12,6 +15,7 @@ import {
   SpriteMaterial,
   SRGBColorSpace,
   Vector2,
+  Vector3,
   type World,
 } from '@iwsdk/core';
 
@@ -24,11 +28,18 @@ export const serviceLabels: Record<Service, string> = {
   auth: 'Auth',
 };
 
-interface WorkspaceState {
+export interface WorkspaceState {
   tool: Tool;
   selected: Service | null;
   placed: Service[];
   message: string;
+}
+
+interface WorkspaceDisplay {
+  frontendDatabase: boolean;
+  frontendAuth: boolean;
+  rls: boolean;
+  editable: boolean;
 }
 
 interface Slot {
@@ -45,7 +56,7 @@ const palette: Record<Service, { body: string; detail: string; ink: string }> = 
   auth: { body: '#925435', detail: '#ffd38c', ink: '#ffe3ad' },
 };
 
-function labelFor(service: Service) {
+function labelFor(service: Service, text = serviceLabels[service]) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 72;
@@ -61,7 +72,7 @@ function labelFor(service: Service) {
   context.font = 'bold 36px system-ui, sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText(serviceLabels[service], 128, 36);
+  context.fillText(text, 128, 36);
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -151,7 +162,7 @@ function createSlot(x: number): Slot {
 export function createWorkspace(
   world: World,
   onChange: (state: WorkspaceState) => void,
-): { setTool(tool: Tool): void; select(service: Service): void; removeSelected(): void } {
+) {
   const slots = [-1.25, 0, 1.25].map(createSlot);
   const nodes: Record<Service, Group> = {
     frontend: createNode('frontend'),
@@ -167,12 +178,53 @@ export function createWorkspace(
   initial.service = 'frontend';
   initial.anchor.add(nodes.frontend);
 
+  const rlsBadge = labelFor('database', 'RLS');
+  rlsBadge.position.set(0.36, 0.49, 0.29);
+  rlsBadge.scale.set(0.40, 0.14, 1);
+  rlsBadge.visible = false;
+  nodes.database.add(rlsBadge);
+
+  const links = {
+    database: new Line(new BufferGeometry(), new LineBasicMaterial({ color: '#97b4ff' })),
+    auth: new Line(new BufferGeometry(), new LineBasicMaterial({ color: '#ffd184' })),
+  };
+  for (const link of Object.values(links)) {
+    link.frustumCulled = false;
+    link.visible = false;
+    workspace.add(link);
+  }
+
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   const canvas = world.renderer.domElement;
   let tool: Tool = 'select';
   let selected: Service | null = null;
   let hovered: Slot | null = null;
+  let editable = true;
+
+  function showLink(service: 'database' | 'auth', enabled: boolean) {
+    const target = slots.find((slot) => slot.service === service);
+    const link = links[service];
+    link.visible = Boolean(enabled && target);
+    if (!enabled || !target) return;
+    const lane = initial.anchor.position.z + (service === 'database' ? 0.51 : -0.51);
+    const start = initial.anchor.position.x;
+    const end = target.anchor.position.x;
+    link.geometry.setFromPoints([
+      new Vector3(start, 0.79, initial.anchor.position.z),
+      new Vector3(start, 0.79, lane),
+      new Vector3(end, 0.79, lane),
+      new Vector3(end, 0.79, target.anchor.position.z),
+    ]);
+  }
+
+  function setDisplay(display: WorkspaceDisplay) {
+    editable = display.editable;
+    rlsBadge.visible = display.rls;
+    showLink('database', display.frontendDatabase);
+    showLink('auth', display.frontendAuth);
+    void world.requestRender();
+  }
 
   function refresh() {
     for (const slot of slots) {
@@ -222,6 +274,7 @@ export function createWorkspace(
       publish('Haz clic sobre una pieza para seleccionarla.');
       return;
     }
+    if (!editable) return;
     if (slots.some((slot) => slot.service === next)) {
       select(next);
       return;
@@ -232,7 +285,7 @@ export function createWorkspace(
   }
 
   function removeSelected() {
-    if (selected === null || selected === 'frontend') return;
+    if (!editable || selected === null || selected === 'frontend') return;
     const slot = slots.find(({ service }) => service === selected);
     if (!slot) return;
 
@@ -250,6 +303,7 @@ export function createWorkspace(
       if (slot.service) select(slot.service);
       return;
     }
+    if (!editable) return;
     if (slot.service) {
       publish('Esa base ya está ocupada. Elige una base libre.');
       return;
@@ -286,5 +340,5 @@ export function createWorkspace(
   });
 
   publish('Selecciona una pieza en la mesa o elige un componente para colocarlo.');
-  return { setTool, select, removeSelected };
+  return { setTool, select, removeSelected, setDisplay };
 }

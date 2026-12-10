@@ -11,7 +11,9 @@ npm ci
 npm run dev
 ```
 
-Abre la URL de Vite. En el diorama de Café Connect, pulsa **Añadir Database** o **Añadir Auth** y haz clic en una base libre. Selecciona las piezas en la mesa o en la lista lateral. Puedes retirar Database y Auth después de confirmar.
+Abre la URL de Vite y acepta el contrato de Sofía. Añade Database y Auth a las bases libres y enlázalos con Frontend. Selecciona las piezas en la mesa o en la lista lateral para configurar la tabla de reservas y el contexto de sesión. Aplica los cambios antes de ejecutar T1–T5.
+
+Prueba primero con RLS desactivada y observa la fuga de reservas. Después activa RLS sin política y comprueba que bloquea también las lecturas legítimas. Una política de lectura por propietario autenticado permite aprobar las cinco pruebas y entregar la revisión vigente.
 
 ```sh
 npm run typecheck
@@ -21,4 +23,4 @@ npm run preview
 
 ## Estado
 
-La escena de escritorio y la edición espacial de componentes están disponibles. La configuración del contrato, sus pruebas y entrega, Supabase, Synsema WASM y la demo HTTPS corresponden a fases posteriores.
+El contrato Café Connect se puede completar en escritorio. Los datos, las pruebas y la entrega de esta fase son locales. El guardado y la recuperación en Supabase, la regla Synsema WASM y la demo HTTPS corresponden a fases posteriores.
